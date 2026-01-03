@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import Login from './Login';
 import SignUp from './SignUp';
 import MainPage from './MainPage';
+import ProfilePage from './ProfilePage';
 import './App.css';
 
 function App() {
@@ -38,10 +39,16 @@ function App() {
           onSwitchToLogin={switchToLogin}
           onSignupSuccess={handleLoginSuccess}
         />
+      ) : currentView == 'profile' ? (
+        <ProfilePage
+          user={user}
+          onBack = {() => setCurrentView('main')} //onback 실행시 화면을 다시 메인페이지로
+        />
       ) : (
         <MainPage
           user={user}
           onLogout={handleLogout}
+          onViewProfile={() => setCurrentView('profile')}
         />
       )}
     </div>

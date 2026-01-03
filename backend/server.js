@@ -72,6 +72,7 @@ app.post('/api/auth/signup', async (req, res) => {
     );
 
     // Return success response (don't send password)
+    const userObj = newUser.toObject();
     const { password: _, ...userWithoutPassword } = newUser;
     
     res.status(201).json({
@@ -130,7 +131,8 @@ app.post('/api/auth/login', async (req, res) => {
 });
 
 // Get current user profile (protected route)
-app.get('/api/auth/profile', (req, res) => {
+app.get('/api/auth/profile', async (req, res) => {
+
   const token = req.header('Authorization')?.replace('Bearer ', '');
   
   if (!token) {
@@ -139,25 +141,75 @@ app.get('/api/auth/profile', (req, res) => {
   
   try {
     const decoded = jwt.verify(token, JWT_SECRET);
-    const user = users.find(u => u.id === decoded.userId);
+    const user = await User.findById(decoded.userId);
     
     if (!user) {
       return res.status(404).json({ message: 'User not found' });
     }
 
-    const { password: _, ...userWithoutPassword } = user;
+    const { password: _, ...userWithoutPassword } = user.toObject();
     res.json({ user: userWithoutPassword });
   } catch (error) {
+    console.error('Profile fetch error:', error);
     res.status(400).json({ message: 'Invalid token.' });
   }
 });
+
+// Update current user profile (protected route)
+app.put('/api/auth/profile', async (req, res) => {
+  const token = req.header('Authorization')?.replace('Bearer ', '');
+
+  if (!token) {
+    return res.status(401).json({ message: 'Access denied. No token provided.' });
+  }
+
+  try {
+    const decoded = jwt.verify(token, JWT_SECRET);
+    const userId = decoded.userId;
+
+    const { firstName, lastName, email, password } = req.body;
+
+    const updateData = {
+      firstName: firstName?.trim(),
+      lastName: lastName?.trim(),
+      email: email?.toLowerCase().trim(),
+    };
+
+    // 비밀번호가 들어온 경우에만 업데이트
+    if (password && password.length >= 6) {
+      const hashedPassword = await bcryptjs.hash(password, 10);
+      updateData.password = hashedPassword;
+    }
+
+    const updatedUser = await User.findByIdAndUpdate(
+      userId,
+      updateData,
+      { new: true }
+    );
+
+    if (!updatedUser) {
+      return res.status(404).json({ message: 'User not found' });
+    }
+
+    const { password: _, ...userWithoutPassword } = updatedUser.toObject();
+
+    res.json({
+      message: 'Profile updated successfully',
+      user: userWithoutPassword
+    });
+
+  } catch (error) {
+    console.error('Profile update error:', error);
+    res.status(400).json({ message: 'Invalid token.' });
+  }
+});
+
 
 // Health check
 app.get('/api/health', (req, res) => {
   res.json({ 
     status: 'OK', 
-    message: 'Matcher API is running',
-    users: users.length 
+    message: 'Matcher API is running'
   });
 });
 

@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import './MainPage.css';
 
-const MainPage = ({ user, onLogout }) => {
+const MainPage = ({ user, onLogout, onViewProfile}) => {      // add onViewProfile 
   const [currentTime, setCurrentTime] = useState(new Date());
 
   useEffect(() => {
@@ -44,7 +44,7 @@ const MainPage = ({ user, onLogout }) => {
             <div className="card-icon">👤</div>
             <h3>Profile</h3>
             <p>Manage your account settings</p>
-            <button className="card-button">View Profile</button>
+            <button className="card-button" onClick={onViewProfile}>View Profile</button>
           </div>
 
           <div className="dashboard-card">
